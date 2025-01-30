@@ -20,12 +20,33 @@ body {
   max-width: 800px;
 }
 
+.game-wrapper {
+  position: relative;
+  width: min(90vw, 600px);
+  margin: 0 auto;
+}
+
+.turn-indicator {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.turn-indicator[data-player="X"] {
+  color: black;
+}
+
+.turn-indicator[data-player="O"] {
+  color: red;
+}
+
 .game-board {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 15px;
-  margin: 0 auto;
-  width: min(90vw, 600px);
+  width: 100%;
   background-color: #333;
   padding: 15px;
   border-radius: 15px;
@@ -55,7 +76,7 @@ body {
     max-width: 1000px;
   }
   
-  .game-board {
+  .game-wrapper {
     width: 700px;
   }
 }
@@ -72,7 +93,7 @@ body {
     align-items: center;
   }
 
-  .game-board {
+  .game-wrapper {
     width: min(70vh, 500px);
   }
 }
