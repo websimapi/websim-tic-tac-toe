@@ -11,31 +11,36 @@ body {
   align-items: center;
   min-height: 100vh;
   background-color: #f0f0f0;
+  padding: 1rem;
 }
 
 .container {
   text-align: center;
+  width: 100%;
+  max-width: 800px;
 }
 
 h1 {
   margin-bottom: 2rem;
   color: #333;
+  font-size: clamp(2rem, 5vw, 3rem);
 }
 
 .game-status {
   margin-bottom: 2rem;
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
 }
 
 .game-board {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 15px;
   margin: 0 auto;
-  max-width: 300px;
+  width: min(90vw, 600px);
   background-color: #333;
-  padding: 10px;
-  border-radius: 10px;
+  padding: 15px;
+  border-radius: 15px;
+  aspect-ratio: 1;
 }
 
 .cell {
@@ -44,10 +49,10 @@ h1 {
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 2rem;
+  font-size: clamp(2rem, 10vw, 4rem);
   font-weight: bold;
   cursor: pointer;
-  border-radius: 5px;
+  border-radius: 10px;
   transition: background-color 0.2s;
 }
 
@@ -57,12 +62,12 @@ h1 {
 
 .reset-button {
   margin-top: 2rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 1rem;
+  padding: clamp(0.75rem, 2vw, 1rem) clamp(1.5rem, 4vw, 2rem);
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
   background-color: #333;
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 10px;
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -71,12 +76,48 @@ h1 {
   background-color: #444;
 }
 
-@media (max-width: 400px) {
-  .game-board {
-    max-width: 280px;
+/* TV Screens */
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1000px;
   }
   
-  .cell {
-    font-size: 1.5rem;
+  .game-board {
+    width: 700px;
+  }
+}
+
+/* Mobile Landscape */
+@media (max-height: 600px) and (orientation: landscape) {
+  body {
+    padding: 0.5rem;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .game-board {
+    width: min(70vh, 500px);
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  h1 {
+    margin-bottom: 1rem;
+    text-align: left;
+  }
+
+  .game-status {
+    text-align: left;
+    margin-bottom: 1rem;
+  }
+
+  .reset-button {
+    margin-top: 0;
+    justify-self: start;
   }
 }
