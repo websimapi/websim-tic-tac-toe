@@ -1,6 +1,5 @@
 class TicTacToeGame {
   constructor() {
-    this.room = new WebsimSocket();
     this.mainMenu = document.getElementById('main-menu');
     this.waitingScreen = document.getElementById('waiting-screen');
     this.gameWrapper = document.getElementById('game-wrapper');
@@ -12,9 +11,9 @@ class TicTacToeGame {
     this.currentTurn = null;
     this.player1 = null;
     this.player2 = null;
+    this.room = null;
 
     this.setupEventListeners();
-    this.setupWebSocket();
   }
 
   setupEventListeners() {
@@ -30,6 +29,7 @@ class TicTacToeGame {
   }
 
   setupWebSocket() {
+    this.room = new WebsimSocket();
     this.room.onmessage = (event) => {
       const data = event.data;
       switch (data.type) {
@@ -59,6 +59,9 @@ class TicTacToeGame {
     this.isOnlineGame = true;
     this.mainMenu.classList.add('hidden');
     this.waitingScreen.classList.remove('hidden');
+    
+    // Initialize WebSocket connection when starting online game
+    this.setupWebSocket();
     
     // Wait for another player
     const unsubscribe = this.room.party.subscribe((peers) => {
@@ -102,18 +105,19 @@ class TicTacToeGame {
     if (this.isOnlineGame) {
       if (this.room.party.client.id !== this.currentTurn) return;
       
+      this.makeMove(index, this.currentTurn);
       this.room.send({
         type: 'move',
         index,
-        player: this.room.party.client.id
+        player: this.currentTurn
       });
+    } else {
+      this.makeMove(index, this.currentTurn);
     }
-
-    this.makeMove(index, this.currentTurn);
   }
 
   handleOpponentMove(data) {
-    if (this.isOnlineGame) {
+    if (this.isOnlineGame && data.player !== this.room.party.client.id) {
       this.makeMove(data.index, data.player);
     }
   }
@@ -189,14 +193,14 @@ class TicTacToeGame {
       if (this.isOnlineGame) {
         const isWinner = this.room.party.client.id === winner;
         this.turnIndicator.textContent = isWinner ? 
-          "You Win! " : 
-          "You Lost! ";
+          "You Win! 🎉" : 
+          "Better luck next time! 🤞";
       } else {
         const loser = winner === 'X' ? 'O' : 'X';
-        this.turnIndicator.textContent = `${winner} Wins!  ${loser} `;
+        this.turnIndicator.textContent = `${winner} Wins! 🎉  ${loser} 🤞`;
       }
     } else {
-      this.turnIndicator.textContent = "It's a Draw! ";
+      this.turnIndicator.textContent = "It's a Draw! 🤝";
     }
     this.gameBoard.classList.add('game-ended');
   }
@@ -208,6 +212,7 @@ class TicTacToeGame {
     this.gameBoard.querySelectorAll('.cell').forEach(cell => {
       cell.textContent = '';
       cell.style.color = '';
+      cell.innerHTML = '';
     });
   }
 }
