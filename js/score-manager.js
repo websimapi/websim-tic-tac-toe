@@ -38,22 +38,19 @@ export class ScoreManager {
       const opponentScore = scores[0];
       const playerScore = playerScores[0];
       
-      const scoreDifference = Math.abs(playerScore.score - opponentScore.score);
+      // Calculate score change based on win/loss
       let playerScoreChange = 0;
       
-      // Only update scores if the difference is 50 or less
-      if (scoreDifference <= 50) {
-        if (isWinner) {
-          playerScoreChange = 2;
-          await room.collection('player_scores').update(playerScore.id, {
-            score: playerScore.score + 2
-          });
-        } else {
-          playerScoreChange = -1;
-          await room.collection('player_scores').update(playerScore.id, {
-            score: playerScore.score - 1
-          });
-        }
+      if (isWinner) {
+        playerScoreChange = 2;
+        await room.collection('player_scores').update(playerScore.id, {
+          score: playerScore.score + 2
+        });
+      } else {
+        playerScoreChange = -1;
+        await room.collection('player_scores').update(playerScore.id, {
+          score: playerScore.score - 1
+        });
       }
       
       return playerScoreChange;
@@ -66,9 +63,9 @@ export class ScoreManager {
   async showMainMenuScore() {
     try {
       const tempRoom = new WebsimSocket();
-      const scores = await tempRoom.collection('player_scores').filter({
-        username: tempRoom.party.client.username
-      }).getList();
+      const scores = await tempRoom.collection('player_scores')
+        .filter({ username: tempRoom.party.client.username })
+        .getList();
       
       // Create initial score record if none exists
       if (scores.length === 0) {
@@ -76,17 +73,29 @@ export class ScoreManager {
           username: tempRoom.party.client.username,
           score: 100
         });
-      }
-
-      const scoreElement = document.getElementById('user-score');
-      if (scores.length > 0) {
-        scoreElement.textContent = `Your Score: ${scores[0].score}`;
-        scoreElement.classList.remove('hidden');
+        // Query again to get the newly created score
+        const newScores = await tempRoom.collection('player_scores')
+          .filter({ username: tempRoom.party.client.username })
+          .getList();
+          
+        if (newScores.length > 0) {
+          this.updateScoreDisplay(newScores[0].score);
+        }
+      } else {
+        this.updateScoreDisplay(scores[0].score);
       }
       
       tempRoom.close();
     } catch (error) {
       console.error('Error showing main menu score:', error);
+    }
+  }
+
+  updateScoreDisplay(score) {
+    const scoreElement = document.getElementById('user-score');
+    if (scoreElement) {
+      scoreElement.textContent = `Your Score: ${score}`;
+      scoreElement.classList.remove('hidden');
     }
   }
 }
