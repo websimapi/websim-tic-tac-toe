@@ -12,6 +12,10 @@ class TicTacToeGame {
     this.room = null;
     this.playerScore = null;
 
+    // Add new properties
+    this.scoreAnimationTimeout = null;
+    this.returnToMenuTimeout = null;
+
     this.setupEventListeners();
   }
 
@@ -116,7 +120,6 @@ class TicTacToeGame {
     if (!opponentId) return;
 
     try {
-      // Get opponent's score - using await since getList returns a promise
       const scores = await this.room.collection('player_scores')
         .filter({ username: this.room.party.peers[opponentId].username })
         .getList();
@@ -124,8 +127,16 @@ class TicTacToeGame {
       const opponentScore = scores[0]?.score || 100;
       
       scoreDisplay.innerHTML = `
-        <div class="your-score">Your Score: ${this.playerScore.score}</div>
-        <div class="opponent-score">Opponent Score: ${opponentScore}</div>
+        <div class="player-score your-score">
+          <div class="username">${this.room.party.client.username}</div>
+          <div class="score">${this.playerScore.score}</div>
+          <div class="score-change"></div>
+        </div>
+        <div class="player-score opponent-score">
+          <div class="username">${this.room.party.peers[opponentId].username}</div>
+          <div class="score">${opponentScore}</div>
+          <div class="score-change"></div>
+        </div>
       `;
     } catch (error) {
       console.error('Error updating score display:', error);
@@ -135,7 +146,6 @@ class TicTacToeGame {
   async updatePlayerScore(isWinner) {
     if (!this.isOnlineGame) return;
 
-    // Get opponent's score
     const opponentId = Object.keys(this.room.party.peers)
       .find(id => id !== this.room.party.client.id);
     const opponentScores = await this.room.collection('player_scores')
@@ -145,20 +155,86 @@ class TicTacToeGame {
     if (opponentScores.length === 0) return;
     const opponentScore = opponentScores[0];
 
-    // Calculate score difference
     const scoreDifference = Math.abs(this.playerScore.score - opponentScore.score);
-
-    // Only update scores if the difference is less than 50
+    let playerScoreChange = 0;
+    
     if (scoreDifference <= 50) {
       if (isWinner) {
+        playerScoreChange = 2;
         await this.room.collection('player_scores').update(this.playerScore.id, {
-          score: this.playerScore.score + 2
+          score: this.playerScore.score + playerScoreChange
         });
       } else {
+        playerScoreChange = -1;
         await this.room.collection('player_scores').update(this.playerScore.id, {
-          score: this.playerScore.score - 1
+          score: this.playerScore.score + playerScoreChange
         });
       }
+    }
+
+    // Animate score changes
+    this.animateScoreChange(playerScoreChange, isWinner ? -1 : 2);
+    
+    // Start countdown to return to menu
+    this.startReturnToMenuCountdown();
+  }
+
+  animateScoreChange(playerChange, opponentChange) {
+    const yourScoreChange = document.querySelector('.your-score .score-change');
+    const opponentScoreChange = document.querySelector('.opponent-score .score-change');
+
+    if (playerChange !== 0) {
+      yourScoreChange.textContent = playerChange > 0 ? `+${playerChange}` : playerChange;
+      yourScoreChange.classList.add('score-change-animate', playerChange > 0 ? 'positive' : 'negative');
+    } else {
+      yourScoreChange.textContent = '+0';
+      yourScoreChange.classList.add('score-change-animate', 'neutral');
+    }
+
+    if (opponentChange !== 0) {
+      opponentScoreChange.textContent = opponentChange > 0 ? `+${opponentChange}` : opponentChange;
+      opponentScoreChange.classList.add('score-change-animate', opponentChange > 0 ? 'positive' : 'negative');
+    } else {
+      opponentScoreChange.textContent = '+0';
+      opponentScoreChange.classList.add('score-change-animate', 'neutral');
+    }
+  }
+
+  startReturnToMenuCountdown() {
+    let countdown = 5;
+    const countdownElement = document.createElement('div');
+    countdownElement.classList.add('countdown');
+    this.gameWrapper.appendChild(countdownElement);
+
+    const updateCountdown = () => {
+      countdownElement.textContent = `Returning to menu in ${countdown}...`;
+      countdown--;
+      
+      if (countdown >= 0) {
+        setTimeout(updateCountdown, 1000);
+      } else {
+        this.returnToMenu();
+      }
+    };
+
+    updateCountdown();
+  }
+
+  returnToMenu() {
+    this.gameWrapper.classList.add('hidden');
+    this.mainMenu.classList.remove('hidden');
+    this.resetGame();
+    
+    if (this.isOnlineGame) {
+      this.room.close();
+      this.room = null;
+      this.isOnlineGame = false;
+    }
+
+    // Remove countdown element
+    const countdownElement = document.querySelector('.countdown');
+    if (countdownElement) {
+      countdownElement.remove();
     }
   }
 
@@ -312,8 +388,36 @@ class TicTacToeGame {
       cell.innerHTML = '';
     });
   }
+
+  async showMainMenuScore() {
+    const scoreElement = document.getElementById('user-score');
+    if (!scoreElement) return;
+
+    const scores = await this.room.collection('player_scores').filter({
+      username: this.room.party.client.username
+    }).getList();
+
+    if (scores.length > 0) {
+      scoreElement.textContent = `Your Score: ${scores[0].score}`;
+      scoreElement.classList.remove('hidden');
+    }
+  }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  new TicTacToeGame();
+document.addEventListener('DOMContentLoaded', async () => {
+  const game = new TicTacToeGame();
+  
+  // Setup temporary WebSocket just to get and show the user's score
+  const tempRoom = new WebsimSocket();
+  const scores = await tempRoom.collection('player_scores').filter({
+    username: tempRoom.party.client.username
+  }).getList();
+  
+  if (scores.length > 0) {
+    const scoreElement = document.getElementById('user-score');
+    scoreElement.textContent = `Your Score: ${scores[0].score}`;
+    scoreElement.classList.remove('hidden');
+  }
+  
+  tempRoom.close();
 });

@@ -149,7 +149,93 @@ button:hover {
   font-weight: bold;
 }
 
-.your-score, .opponent-score {
+.player-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #333;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  position: relative;
+}
+
+.username {
+  font-size: 0.8rem;
+  opacity: 0.8;
+  margin-bottom: 2px;
+}
+
+.score {
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+.score-change {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  font-weight: bold;
+  font-size: 1.2rem;
+  color: white;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+.score-change.score-change-animate {
+  animation: scoreChange 2s ease-out forwards;
+}
+
+.score-change.positive {
+  color: #4CAF50;
+}
+
+.score-change.negative {
+  color: #f44336;
+}
+
+.score-change.neutral {
+  color: #9e9e9e;
+}
+
+@keyframes scoreChange {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -20px);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -20px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -30px);
+  }
+}
+
+.countdown {
+  position: absolute;
+  bottom: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+#user-score {
+  position: absolute;
+  top: 10px;
+  left: 10px;
   background: #333;
   color: white;
   padding: 8px 15px;
@@ -188,7 +274,7 @@ button:hover {
     font-size: 0.8rem;
   }
   
-  .your-score, .opponent-score {
+  .player-score {
     padding: 6px 10px;
   }
 }
