@@ -96,6 +96,37 @@ class TicTacToeGame {
     } else {
       this.playerScore = scores[0];
     }
+
+    // Subscribe to score updates
+    this.room.collection('player_scores').subscribe((scores) => {
+      this.updateScoreDisplay();
+    });
+  }
+
+  updateScoreDisplay() {
+    if (!this.isOnlineGame) return;
+
+    const scoreDisplay = document.querySelector('.score-display');
+    scoreDisplay.classList.remove('hidden');
+
+    // Get opponent's ID
+    const opponentId = Object.keys(this.room.party.peers)
+      .find(id => id !== this.room.party.client.id);
+    
+    if (!opponentId) return;
+
+    // Get opponent's score
+    this.room.collection('player_scores')
+      .filter({ username: this.room.party.peers[opponentId].username })
+      .getList()
+      .then(scores => {
+        const opponentScore = scores[0]?.score || 100;
+        
+        scoreDisplay.innerHTML = `
+          <div class="your-score">Your Score: ${this.playerScore.score}</div>
+          <div class="opponent-score">Opponent Score: ${opponentScore}</div>
+        `;
+      });
   }
 
   async updatePlayerScore(isWinner) {
@@ -250,11 +281,11 @@ class TicTacToeGame {
     return this.boardState.every(cell => cell !== '');
   }
 
-  showResult(winner) {
+  async showResult(winner) {
     if (winner) {
       if (this.isOnlineGame) {
         const isWinner = this.room.party.client.id === winner;
-        this.updatePlayerScore(isWinner);
+        await this.updatePlayerScore(isWinner);
         this.turnIndicator.textContent = isWinner ? 
           "You Win! " : 
           "Better luck next time! ";

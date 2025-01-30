@@ -139,15 +139,22 @@ button:hover {
 
 .score-display {
   position: absolute;
-  top: -80px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: -40px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10px;
+  color: #333;
+  font-weight: bold;
+}
+
+.your-score, .opponent-score {
   background: #333;
   color: white;
-  padding: 10px 20px;
+  padding: 8px 15px;
   border-radius: 10px;
-  font-size: 1rem;
-  margin-bottom: 10px;
+  font-size: 0.9rem;
 }
 
 @media (min-width: 1200px) {
@@ -173,5 +180,15 @@ button:hover {
 
   .game-wrapper {
     width: min(70vh, 500px);
+  }
+}
+
+@media (max-width: 480px) {
+  .score-display {
+    font-size: 0.8rem;
+  }
+  
+  .your-score, .opponent-score {
+    padding: 6px 10px;
   }
 }
