@@ -36,6 +36,8 @@ export class UIManager {
 
   async updateScoreDisplay(room) {
     const scoreDisplay = document.querySelector('.score-display');
+    if (!scoreDisplay) return;
+    
     scoreDisplay.classList.remove('hidden');
 
     const opponentId = Object.keys(room.party.peers)

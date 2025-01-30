@@ -138,15 +138,14 @@ button:hover {
 }
 
 .score-display {
-  position: absolute;
-  top: -40px;
-  left: 0;
-  right: 0;
+  margin: 20px 0;
+  padding: 15px;
+  background: #333;
+  border-radius: 10px;
+  color: white;
   display: flex;
-  justify-content: space-between;
-  padding: 0 10px;
-  color: #333;
-  font-weight: bold;
+  justify-content: space-around;
+  align-items: center;
 }
 
 .player-score {
@@ -159,6 +158,7 @@ button:hover {
   border-radius: 10px;
   font-size: 0.9rem;
   position: relative;
+  text-align: center;
 }
 
 .username {
@@ -179,13 +179,10 @@ button:hover {
   transform: translateX(-50%);
   opacity: 0;
   font-weight: bold;
-  font-size: 1.2rem;
+  font-size: 1.2em;
   color: white;
   text-shadow: 0 1px 3px rgba(0,0,0,0.3);
-}
-
-.score-change.score-change-animate {
-  animation: scoreChange 2s ease-out forwards;
+  transition: opacity 0.3s, transform 0.3s;
 }
 
 .score-change.positive {
@@ -196,8 +193,9 @@ button:hover {
   color: #f44336;
 }
 
-.score-change.neutral {
-  color: #9e9e9e;
+.score-change.score-change-animate {
+  opacity: 1;
+  transform: translateY(-10px);
 }
 
 @keyframes scoreChange {
@@ -233,14 +231,17 @@ button:hover {
 }
 
 #user-score {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+  position: fixed;
+  top: 20px;
+  left: 20px;
   background: #333;
   color: white;
-  padding: 8px 15px;
+  padding: 10px 20px;
   border-radius: 10px;
-  font-size: 0.9rem;
+  font-size: 1.1rem;
+  font-weight: bold;
+  z-index: 100;
+  transition: opacity 0.3s ease;
 }
 
 .player-list {
