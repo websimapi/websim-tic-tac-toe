@@ -27,19 +27,23 @@ body {
 }
 
 .turn-indicator {
+  background: #333;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 10px 10px 0 0;
   position: absolute;
-  top: -40px;
+  top: -45px;
   right: 0;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   font-weight: bold;
 }
 
 .turn-indicator[data-player="X"] {
-  color: black;
+  color: white;
 }
 
 .turn-indicator[data-player="O"] {
-  color: red;
+  color: #ff6b6b;
 }
 
 .game-board {
@@ -70,7 +74,6 @@ body {
   background-color: #eee;
 }
 
-/* TV Screens */
 @media (min-width: 1200px) {
   .container {
     max-width: 1000px;
@@ -81,7 +84,6 @@ body {
   }
 }
 
-/* Mobile Landscape */
 @media (max-height: 600px) and (orientation: landscape) {
   body {
     padding: 0.5rem;
