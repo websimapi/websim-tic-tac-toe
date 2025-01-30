@@ -7,7 +7,23 @@
 </head>
 <body>
   <div class="container">
-    <div class="game-wrapper">
+    <!-- Main Menu -->
+    <div id="main-menu" class="menu-screen">
+      <h1>Tic Tac Toe</h1>
+      <div class="menu-buttons">
+        <button id="local-game">Play Locally</button>
+        <button id="online-game">Play Online</button>
+      </div>
+    </div>
+
+    <!-- Waiting Screen -->
+    <div id="waiting-screen" class="menu-screen hidden">
+      <h2>Waiting for opponent...</h2>
+      <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Game Board -->
+    <div id="game-wrapper" class="game-wrapper hidden">
       <div class="turn-indicator"></div>
       <div class="game-board">
         <div class="cell" data-index="0"></div>
