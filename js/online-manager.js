@@ -3,11 +3,14 @@ export class OnlineManager {
     this.game = game;
     this.room = null;
     this.gameStartTimeout = null;
+    this.challengeState = null; // 'sent', 'received', or null
+    this.challengedUserId = null;
   }
 
   async initialize() {
     this.room = new WebsimSocket();
     await this.setupWebSocket();
+    await this.showOnlinePlayers();
   }
 
   async setupWebSocket() {
@@ -17,15 +20,24 @@ export class OnlineManager {
       switch (data.type) {
         case 'connected':
           console.log('Player joined:', data.username);
-          this.checkGameStart();
+          this.updateOnlinePlayers();
           break;
           
         case 'disconnected':
           this.handlePlayerLeft(data);
+          this.updateOnlinePlayers();
           break;
           
-        case 'game_start':
-          this.handleGameStart();
+        case 'challenge':
+          this.handleChallenge(data);
+          break;
+          
+        case 'challenge_accepted':
+          this.handleChallengeAccepted(data);
+          break;
+          
+        case 'challenge_declined':
+          this.handleChallengeDeclined(data);
           break;
           
         case 'move':
@@ -35,42 +47,111 @@ export class OnlineManager {
     };
   }
 
-  checkGameStart() {
-    const connectedPeers = Object.keys(this.room.party.peers);
-    
-    if (connectedPeers.length === 2) {
-      // Both players are here - have the first player (by sorted ID) start the game
-      const sortedPeerIds = connectedPeers.sort();
-      if (sortedPeerIds[0] === this.room.party.client.id) {
-        if (this.gameStartTimeout) {
-          clearTimeout(this.gameStartTimeout);
-        }
-        
-        this.gameStartTimeout = setTimeout(() => {
-          this.room.send({ type: 'game_start' });
-          this.startGame();
-        }, 1000);
+  async showOnlinePlayers() {
+    const playerList = document.createElement('div');
+    playerList.classList.add('player-list');
+    this.game.ui.waitingScreen.innerHTML = '<h2>Online Players</h2>';
+    this.game.ui.waitingScreen.appendChild(playerList);
+    this.updateOnlinePlayers();
+  }
+
+  updateOnlinePlayers() {
+    const playerList = document.querySelector('.player-list');
+    if (!playerList) return;
+
+    playerList.innerHTML = '';
+    for (const [peerId, peer] of Object.entries(this.room.party.peers)) {
+      if (peerId === this.room.party.client.id) continue;
+
+      const playerElement = document.createElement('div');
+      playerElement.classList.add('online-player');
+      
+      const avatar = document.createElement('img');
+      avatar.src = `https://images.websim.ai/avatar/${peer.username}`;
+      avatar.classList.add('player-avatar');
+      
+      const username = document.createElement('span');
+      username.textContent = peer.username;
+      
+      const challengeBtn = document.createElement('button');
+      challengeBtn.textContent = 'Challenge';
+      challengeBtn.onclick = () => this.sendChallenge(peerId);
+      
+      if (this.challengeState === 'sent' && this.challengedUserId === peerId) {
+        challengeBtn.disabled = true;
+        challengeBtn.textContent = 'Challenge Sent';
       }
-    } else if (connectedPeers.length > 2) {
-      // Too many players - return to menu
-      this.game.ui.turnIndicator.textContent = "Room is full. Please try again.";
-      this.cleanup();
-      setTimeout(() => this.game.returnToMenu(), 2000);
+
+      playerElement.appendChild(avatar);
+      playerElement.appendChild(username);
+      playerElement.appendChild(challengeBtn);
+      playerList.appendChild(playerElement);
+    }
+
+    if (playerList.children.length === 0) {
+      playerList.innerHTML = '<div class="no-players">No other players online</div>';
     }
   }
 
-  handleGameStart() {
-    if (this.game.gameEnded) return;
+  sendChallenge(peerId) {
+    this.challengeState = 'sent';
+    this.challengedUserId = peerId;
+    this.room.send({
+      type: 'challenge',
+      to: peerId
+    });
+    this.updateOnlinePlayers();
+  }
+
+  handleChallenge(data) {
+    if (this.challengeState) return; // Already in a challenge
     
-    const peerIds = Object.keys(this.room.party.peers).sort();
-    if (peerIds.length === 2) {
+    this.challengeState = 'received';
+    this.challengedUserId = data.clientId;
+    
+    const challenger = this.room.party.peers[data.clientId];
+    this.game.ui.showChallengeModal(challenger.username, 
+      () => this.acceptChallenge(data.clientId),
+      () => this.declineChallenge(data.clientId)
+    );
+  }
+
+  acceptChallenge(challengerId) {
+    this.room.send({
+      type: 'challenge_accepted',
+      to: challengerId
+    });
+    this.startGame();
+  }
+
+  declineChallenge(challengerId) {
+    this.room.send({
+      type: 'challenge_declined',
+      to: challengerId
+    });
+    this.challengeState = null;
+    this.challengedUserId = null;
+    this.updateOnlinePlayers();
+  }
+
+  handleChallengeAccepted(data) {
+    if (data.clientId === this.challengedUserId) {
       this.startGame();
+    }
+  }
+
+  handleChallengeDeclined(data) {
+    if (data.clientId === this.challengedUserId) {
+      this.challengeState = null;
+      this.challengedUserId = null;
+      this.updateOnlinePlayers();
+      this.game.ui.showMessage("Challenge declined");
     }
   }
 
   startGame() {
     this.game.ui.showGame();
-    const peerIds = Object.keys(this.room.party.peers).sort();
+    const peerIds = [this.room.party.client.id, this.challengedUserId].sort();
     this.game.currentTurn = peerIds[0];
     this.game.resetGame();
     this.game.ui.updateScoreDisplay(this.room);
@@ -78,15 +159,19 @@ export class OnlineManager {
   }
 
   handlePlayerLeft(data) {
-    if (!this.game.isOnlineGame) return;
-    
-    this.game.gameEnded = true;
-    this.game.ui.turnIndicator.textContent = "Opponent left the game";
-    this.game.ui.gameBoard.classList.add('game-ended');
-    
-    setTimeout(() => {
-      this.game.returnToMenu();
-    }, 3000);
+    if (data.clientId === this.challengedUserId) {
+      this.challengeState = null;
+      this.challengedUserId = null;
+      this.game.ui.hideMessage();
+      this.updateOnlinePlayers();
+      
+      if (this.game.isOnlineGame) {
+        this.game.gameEnded = true;
+        this.game.ui.turnIndicator.textContent = "Opponent left the game";
+        this.game.ui.gameBoard.classList.add('game-ended');
+        setTimeout(() => this.game.returnToMenu(), 3000);
+      }
+    }
   }
 
   sendMove(index) {
@@ -117,5 +202,7 @@ export class OnlineManager {
       this.room.close();
       this.room = null;
     }
+    this.challengeState = null;
+    this.challengedUserId = null;
   }
 }

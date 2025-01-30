@@ -139,4 +139,50 @@ export class UIManager {
       cell.innerHTML = '';
     });
   }
+
+  showChallengeModal(username, onAccept, onDecline) {
+    const modal = document.createElement('div');
+    modal.classList.add('challenge-modal');
+  
+    const message = document.createElement('p');
+    message.textContent = `${username} has challenged you to a game!`;
+  
+    const buttons = document.createElement('div');
+    buttons.classList.add('challenge-buttons');
+  
+    const acceptBtn = document.createElement('button');
+    acceptBtn.textContent = 'Accept';
+    acceptBtn.onclick = () => {
+      modal.remove();
+      onAccept();
+    };
+  
+    const declineBtn = document.createElement('button');
+    declineBtn.textContent = 'Decline';
+    declineBtn.onclick = () => {
+      modal.remove();
+      onDecline();
+    };
+  
+    buttons.appendChild(acceptBtn);
+    buttons.appendChild(declineBtn);
+  
+    modal.appendChild(message);
+    modal.appendChild(buttons);
+  
+    document.body.appendChild(modal);
+  }
+
+  showMessage(text) {
+    const message = document.createElement('div');
+    message.classList.add('message');
+    message.textContent = text;
+    this.waitingScreen.appendChild(message);
+    setTimeout(() => message.remove(), 3000);
+  }
+
+  hideMessage() {
+    const message = document.querySelector('.message');
+    if (message) message.remove();
+  }
 }
