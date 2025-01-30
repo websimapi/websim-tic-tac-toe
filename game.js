@@ -103,7 +103,7 @@ class TicTacToeGame {
     });
   }
 
-  updateScoreDisplay() {
+  async updateScoreDisplay() {
     if (!this.isOnlineGame) return;
 
     const scoreDisplay = document.querySelector('.score-display');
@@ -115,18 +115,21 @@ class TicTacToeGame {
     
     if (!opponentId) return;
 
-    // Get opponent's score
-    this.room.collection('player_scores')
-      .filter({ username: this.room.party.peers[opponentId].username })
-      .getList()
-      .then(scores => {
-        const opponentScore = scores[0]?.score || 100;
-        
-        scoreDisplay.innerHTML = `
-          <div class="your-score">Your Score: ${this.playerScore.score}</div>
-          <div class="opponent-score">Opponent Score: ${opponentScore}</div>
-        `;
-      });
+    try {
+      // Get opponent's score - using await since getList returns a promise
+      const scores = await this.room.collection('player_scores')
+        .filter({ username: this.room.party.peers[opponentId].username })
+        .getList();
+      
+      const opponentScore = scores[0]?.score || 100;
+      
+      scoreDisplay.innerHTML = `
+        <div class="your-score">Your Score: ${this.playerScore.score}</div>
+        <div class="opponent-score">Opponent Score: ${opponentScore}</div>
+      `;
+    } catch (error) {
+      console.error('Error updating score display:', error);
+    }
   }
 
   async updatePlayerScore(isWinner) {
