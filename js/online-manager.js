@@ -190,8 +190,25 @@ export class OnlineManager {
 
   async handleGameEnd(winner) {
     const isWinner = winner === this.room.party.client.id;
-    await this.game.scoreManager.updatePlayerScore(this.room, isWinner);
+    // Pass null for draw, true for win, false for loss
+    const scoreChange = await this.game.scoreManager.updatePlayerScore(
+      this.room, 
+      winner === null ? null : isWinner
+    );
+    
+    // Update the score display with animation
+    const scoreDisplay = document.querySelector('.score-display');
+    if (scoreDisplay) {
+      const playerScoreChange = scoreDisplay.querySelector('.your-score .score-change');
+      if (playerScoreChange) {
+        playerScoreChange.textContent = scoreChange > 0 ? `+${scoreChange}` : scoreChange;
+        playerScoreChange.className = 'score-change score-change-animate ' + 
+          (scoreChange > 0 ? 'positive' : scoreChange < 0 ? 'negative' : 'neutral');
+      }
+    }
+
     this.game.ui.showOnlineGameResult(isWinner);
+    this.game.ui.updateScoreDisplay(this.room);
   }
 
   cleanup() {

@@ -61,29 +61,33 @@ export class UIManager {
     
     if (!opponentId) return;
 
-    const scores = await room.collection('player_scores')
-      .filter({ username: room.party.peers[opponentId].username })
-      .getList();
-    
-    const playerScores = await room.collection('player_scores')
-      .filter({ username: room.party.client.username })
-      .getList();
-    
-    const opponentScore = scores[0]?.score || 100;
-    const playerScore = playerScores[0]?.score || 100;
-    
-    scoreDisplay.innerHTML = `
-      <div class="player-score your-score">
-        <div class="username">${room.party.client.username}</div>
-        <div class="score">${playerScore}</div>
-        <div class="score-change"></div>
-      </div>
-      <div class="player-score opponent-score">
-        <div class="username">${room.party.peers[opponentId].username}</div>
-        <div class="score">${opponentScore}</div>
-        <div class="score-change"></div>
-      </div>
-    `;
+    try {
+      const scores = await room.collection('player_scores')
+        .filter({ username: room.party.peers[opponentId].username })
+        .getList();
+      
+      const playerScores = await room.collection('player_scores')
+        .filter({ username: room.party.client.username })
+        .getList();
+      
+      const opponentScore = scores[0]?.score || 100;
+      const playerScore = playerScores[0]?.score || 100;
+      
+      scoreDisplay.innerHTML = `
+        <div class="player-score your-score">
+          <div class="username">${room.party.client.username}</div>
+          <div class="score">${playerScore}</div>
+          <div class="score-change"></div>
+        </div>
+        <div class="player-score opponent-score">
+          <div class="username">${room.party.peers[opponentId].username}</div>
+          <div class="score">${opponentScore}</div>
+          <div class="score-change"></div>
+        </div>
+      `;
+    } catch (error) {
+      console.error('Error updating score display:', error);
+    }
   }
 
   showLocalGameResult(winner) {

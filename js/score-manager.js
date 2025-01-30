@@ -1,59 +1,92 @@
 export class ScoreManager {
   async updatePlayerScore(room, isWinner) {
-    const opponentId = Object.keys(room.party.peers)
-      .find(id => id !== room.party.client.id);
-    const scores = await room.collection('player_scores')
-      .filter({ username: room.party.peers[opponentId].username })
-      .getList();
+    // Only update scores if it's not a draw (isWinner is not null)
+    if (isWinner === null) return 0;
     
-    const playerScores = await room.collection('player_scores')
-      .filter({ username: room.party.client.username })
-      .getList();
-    
-    if (scores.length === 0 || playerScores.length === 0) return;
-    
-    const opponentScore = scores[0];
-    const playerScore = playerScores[0];
-    
-    const scoreDifference = Math.abs(playerScore.score - opponentScore.score);
-    let playerScoreChange = 0;
-    
-    if (scoreDifference <= 50) {
-      if (isWinner) {
-        playerScoreChange = 2;
-        await room.collection('player_scores').update(playerScore.id, {
-          score: playerScore.score + 2
+    try {
+      const opponentId = Object.keys(room.party.peers)
+        .find(id => id !== room.party.client.id);
+
+      if (!opponentId) return 0;
+
+      // Get both players' scores
+      const scores = await room.collection('player_scores')
+        .filter({ username: room.party.peers[opponentId].username })
+        .getList();
+      
+      const playerScores = await room.collection('player_scores')
+        .filter({ username: room.party.client.username })
+        .getList();
+      
+      // If either player doesn't have a score record, create one
+      if (scores.length === 0) {
+        await room.collection('player_scores').create({
+          username: room.party.peers[opponentId].username,
+          score: 100
         });
-      } else {
-        playerScoreChange = -1;
-        await room.collection('player_scores').update(playerScore.id, {
-          score: playerScore.score - 1
-        });
+        return 0;
       }
+
+      if (playerScores.length === 0) {
+        await room.collection('player_scores').create({
+          username: room.party.client.username,
+          score: 100
+        });
+        return 0;
+      }
+      
+      const opponentScore = scores[0];
+      const playerScore = playerScores[0];
+      
+      const scoreDifference = Math.abs(playerScore.score - opponentScore.score);
+      let playerScoreChange = 0;
+      
+      // Only update scores if the difference is 50 or less
+      if (scoreDifference <= 50) {
+        if (isWinner) {
+          playerScoreChange = 2;
+          await room.collection('player_scores').update(playerScore.id, {
+            score: playerScore.score + 2
+          });
+        } else {
+          playerScoreChange = -1;
+          await room.collection('player_scores').update(playerScore.id, {
+            score: playerScore.score - 1
+          });
+        }
+      }
+      
+      return playerScoreChange;
+    } catch (error) {
+      console.error('Error updating player score:', error);
+      return 0;
     }
-    
-    return playerScoreChange;
   }
 
   async showMainMenuScore() {
-    const tempRoom = new WebsimSocket();
-    const scores = await tempRoom.collection('player_scores').filter({
-      username: tempRoom.party.client.username
-    }).getList();
-    
-    if (scores.length === 0) {
-      await tempRoom.collection('player_scores').create({
-        username: tempRoom.party.client.username,
-        score: 100
-      });
-    }
+    try {
+      const tempRoom = new WebsimSocket();
+      const scores = await tempRoom.collection('player_scores').filter({
+        username: tempRoom.party.client.username
+      }).getList();
+      
+      // Create initial score record if none exists
+      if (scores.length === 0) {
+        await tempRoom.collection('player_scores').create({
+          username: tempRoom.party.client.username,
+          score: 100
+        });
+      }
 
-    const scoreElement = document.getElementById('user-score');
-    if (scores.length > 0) {
-      scoreElement.textContent = `Your Score: ${scores[0].score}`;
-      scoreElement.classList.remove('hidden');
+      const scoreElement = document.getElementById('user-score');
+      if (scores.length > 0) {
+        scoreElement.textContent = `Your Score: ${scores[0].score}`;
+        scoreElement.classList.remove('hidden');
+      }
+      
+      tempRoom.close();
+    } catch (error) {
+      console.error('Error showing main menu score:', error);
     }
-    
-    tempRoom.close();
   }
 }
