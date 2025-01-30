@@ -15,6 +15,7 @@ class TicTacToeGame {
     // Add new properties
     this.scoreAnimationTimeout = null;
     this.returnToMenuTimeout = null;
+    this.gameStartTimeout = null;
 
     this.setupEventListeners();
   }
@@ -46,7 +47,10 @@ class TicTacToeGame {
           this.handleOpponentMove(data);
           break;
         case 'game_start':
-          this.startOnlineMatchWithPlayers(this.room.party.peers);
+          // Ensure we have the correct peer state when starting
+          if (Object.keys(this.room.party.peers).length === 2) {
+            this.startOnlineMatchWithPlayers(this.room.party.peers);
+          }
           break;
       }
     };
@@ -69,16 +73,31 @@ class TicTacToeGame {
     this.setupWebSocket();
     await this.initializePlayerScore();
     
-    const checkAndStartGame = (peers) => {
+    // Improved peer detection logic
+    const checkAndStartGame = async (peers) => {
       const connectedPlayers = Object.keys(peers).length;
+      
       if (connectedPlayers === 2) {
-        // First player to join sends the game_start event
-        const peerIds = Object.keys(peers).sort();
-        if (peerIds[0] === this.room.party.client.id) {
-          this.room.send({
-            type: 'game_start'
-          });
+        // Clear any existing timeouts to prevent race conditions
+        if (this.gameStartTimeout) {
+          clearTimeout(this.gameStartTimeout);
         }
+        
+        // Add a small delay to ensure both clients are fully connected
+        this.gameStartTimeout = setTimeout(() => {
+          // Sort peer IDs to ensure consistent game start across clients
+          const peerIds = Object.keys(peers).sort();
+          if (peerIds[0] === this.room.party.client.id) {
+            this.room.send({
+              type: 'game_start',
+              peers: peers // Send current peer state
+            });
+          }
+        }, 500);
+      } else if (connectedPlayers > 2) {
+        // Handle case where too many players join
+        this.turnIndicator.textContent = "Room full. Please try again.";
+        setTimeout(() => this.returnToMenu(), 2000);
       }
     };
 
@@ -188,7 +207,7 @@ class TicTacToeGame {
       yourScoreChange.classList.add('score-change-animate', playerChange > 0 ? 'positive' : 'negative');
     } else {
       yourScoreChange.textContent = '+0';
-      yourScoreChange.classList.add('score-change-animate', 'neutral');
+      yourScoreChange.classList.add('score-change.aniamate', 'neutral');
     }
 
     if (opponentChange !== 0) {
@@ -239,17 +258,29 @@ class TicTacToeGame {
   }
 
   startOnlineMatchWithPlayers(peers) {
+    // Ensure we're in the correct state before starting
+    if (!this.isOnlineGame || this.gameEnded) return;
+    
     this.waitingScreen.classList.add('hidden');
     this.gameWrapper.classList.remove('hidden');
     
     // Sort peer IDs to ensure consistent order for both players
     const peerIds = Object.keys(peers).sort();
     
-    // First player in sorted list goes first
+    if (peerIds.length !== 2) {
+      console.error('Invalid number of players for game start');
+      return;
+    }
+    
+    // Assign first turn
     this.currentTurn = peerIds[0];
     
+    // Reset game state
     this.resetGame();
+    
+    // Update UI
     this.updateTurnIndicator();
+    this.updateScoreDisplay();
   }
 
   handlePlayerJoined(data) {
@@ -259,10 +290,15 @@ class TicTacToeGame {
   }
 
   handlePlayerLeft(data) {
-    if (this.isOnlineGame && !this.gameEnded) {
+    if (this.isOnlineGame) {
       this.gameEnded = true;
       this.turnIndicator.textContent = "Opponent left the game";
       this.gameBoard.classList.add('game-ended');
+      
+      // Return to menu after a delay
+      setTimeout(() => {
+        this.returnToMenu();
+      }, 3000);
     }
   }
 
