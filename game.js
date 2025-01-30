@@ -177,16 +177,17 @@ class TicTacToeGame {
     const scoreDifference = Math.abs(this.playerScore.score - opponentScore.score);
     let playerScoreChange = 0;
     
+    // Only update scores if the score difference is 50 or less
     if (scoreDifference <= 50) {
       if (isWinner) {
         playerScoreChange = 2;
         await this.room.collection('player_scores').update(this.playerScore.id, {
-          score: this.playerScore.score + playerScoreChange
+          score: this.playerScore.score + 2
         });
       } else {
         playerScoreChange = -1;
         await this.room.collection('player_scores').update(this.playerScore.id, {
-          score: this.playerScore.score + playerScoreChange
+          score: this.playerScore.score - 1
         });
       }
     }
@@ -207,7 +208,7 @@ class TicTacToeGame {
       yourScoreChange.classList.add('score-change-animate', playerChange > 0 ? 'positive' : 'negative');
     } else {
       yourScoreChange.textContent = '+0';
-      yourScoreChange.classList.add('score-change.aniamate', 'neutral');
+      yourScoreChange.classList.add('score-change-animate', 'neutral');
     }
 
     if (opponentChange !== 0) {
@@ -237,24 +238,6 @@ class TicTacToeGame {
     };
 
     updateCountdown();
-  }
-
-  returnToMenu() {
-    this.gameWrapper.classList.add('hidden');
-    this.mainMenu.classList.remove('hidden');
-    this.resetGame();
-    
-    if (this.isOnlineGame) {
-      this.room.close();
-      this.room = null;
-      this.isOnlineGame = false;
-    }
-
-    // Remove countdown element
-    const countdownElement = document.querySelector('.countdown');
-    if (countdownElement) {
-      countdownElement.remove();
-    }
   }
 
   startOnlineMatchWithPlayers(peers) {
@@ -402,14 +385,17 @@ class TicTacToeGame {
         const isWinner = this.room.party.client.id === winner;
         await this.updatePlayerScore(isWinner);
         this.turnIndicator.textContent = isWinner ? 
-          "You Win! " : 
-          "Better luck next time! ";
+          "You Win!" : 
+          "Better luck next time!";
       } else {
         const loser = winner === 'X' ? 'O' : 'X';
-        this.turnIndicator.textContent = `${winner} Wins!  ${loser} `;
+        this.turnIndicator.textContent = `${winner} Wins! ${loser}`;
       }
     } else {
-      this.turnIndicator.textContent = "It's a Draw! ";
+      this.turnIndicator.textContent = "It's a Draw!";
+      if (this.isOnlineGame) {
+        this.startReturnToMenuCountdown();
+      }
     }
     this.gameBoard.classList.add('game-ended');
   }
@@ -423,6 +409,24 @@ class TicTacToeGame {
       cell.style.color = '';
       cell.innerHTML = '';
     });
+  }
+
+  returnToMenu() {
+    this.gameWrapper.classList.add('hidden');
+    this.mainMenu.classList.remove('hidden');
+    this.resetGame();
+    
+    if (this.isOnlineGame) {
+      this.room.close();
+      this.room = null;
+      this.isOnlineGame = false;
+    }
+
+    // Remove countdown element if it exists
+    const countdownElement = document.querySelector('.countdown');
+    if (countdownElement) {
+      countdownElement.remove();
+    }
   }
 
   async showMainMenuScore() {
