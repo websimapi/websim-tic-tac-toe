@@ -48,10 +48,10 @@ export class OnlineManager {
   }
 
   async showOnlinePlayers() {
-    const playerList = document.createElement('div');
-    playerList.classList.add('player-list');
-    this.game.ui.waitingScreen.innerHTML = '<h2>Online Players</h2>';
-    this.game.ui.waitingScreen.appendChild(playerList);
+    const playerList = document.querySelector('.player-list');
+    if (!playerList) return;
+    
+    playerList.innerHTML = '<h2>Online Players</h2>';
     this.updateOnlinePlayers();
   }
 
@@ -59,7 +59,11 @@ export class OnlineManager {
     const playerList = document.querySelector('.player-list');
     if (!playerList) return;
 
+    // Clear existing player list content except the header
+    const header = playerList.querySelector('h2');
     playerList.innerHTML = '';
+    if (header) playerList.appendChild(header);
+
     for (const [peerId, peer] of Object.entries(this.room.party.peers)) {
       if (peerId === this.room.party.client.id) continue;
 
@@ -88,8 +92,8 @@ export class OnlineManager {
       playerList.appendChild(playerElement);
     }
 
-    if (playerList.children.length === 0) {
-      playerList.innerHTML = '<div class="no-players">No other players online</div>';
+    if (playerList.children.length === (header ? 1 : 0)) {
+      playerList.innerHTML = '<h2>Online Players</h2><div class="no-players">No other players online</div>';
     }
   }
 

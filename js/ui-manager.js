@@ -11,18 +11,12 @@ export class UIManager {
 
   showMenu() {
     this.gameWrapper.classList.add('hidden');
-    this.waitingScreen.classList.add('hidden');
     this.mainMenu.classList.remove('hidden');
     this.removeCountdown();
   }
 
-  showWaitingScreen() {
-    this.mainMenu.classList.add('hidden');
-    this.waitingScreen.classList.remove('hidden');
-  }
-
   showGame() {
-    this.waitingScreen.classList.add('hidden');
+    this.mainMenu.classList.add('hidden');
     this.gameWrapper.classList.remove('hidden');
   }
 
