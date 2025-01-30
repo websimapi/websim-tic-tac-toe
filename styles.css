@@ -137,6 +137,19 @@ button:hover {
   object-fit: cover;
 }
 
+.score-display {
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+
 @media (min-width: 1200px) {
   .container {
     max-width: 1000px;

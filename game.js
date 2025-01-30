@@ -10,6 +10,7 @@ class TicTacToeGame {
     this.isOnlineGame = false;
     this.currentTurn = null;
     this.room = null;
+    this.playerScore = null;
 
     this.setupEventListeners();
   }
@@ -60,6 +61,9 @@ class TicTacToeGame {
     
     this.setupWebSocket();
     
+    // Initialize or get player's score
+    await this.initializePlayerScore();
+    
     const unsubscribe = this.room.party.subscribe((peers) => {
       const connectedPlayers = Object.keys(peers).length;
       if (connectedPlayers === 2) {
@@ -67,6 +71,52 @@ class TicTacToeGame {
         this.startOnlineMatch(peers);
       }
     });
+  }
+
+  async initializePlayerScore() {
+    const scores = await this.room.collection('player_scores').filter({
+      username: this.room.party.client.username
+    }).getList();
+
+    if (scores.length === 0) {
+      // Initialize new player with 100 points
+      this.playerScore = await this.room.collection('player_scores').create({
+        username: this.room.party.client.username,
+        score: 100
+      });
+    } else {
+      this.playerScore = scores[0];
+    }
+  }
+
+  async updatePlayerScore(isWinner) {
+    if (!this.isOnlineGame) return;
+
+    // Get opponent's score
+    const opponentId = Object.keys(this.room.party.peers)
+      .find(id => id !== this.room.party.client.id);
+    const opponentScores = await this.room.collection('player_scores')
+      .filter({ username: this.room.party.peers[opponentId].username })
+      .getList();
+    
+    if (opponentScores.length === 0) return;
+    const opponentScore = opponentScores[0];
+
+    // Calculate score difference
+    const scoreDifference = Math.abs(this.playerScore.score - opponentScore.score);
+
+    // Only update scores if the difference is less than 50
+    if (scoreDifference <= 50) {
+      if (isWinner) {
+        await this.room.collection('player_scores').update(this.playerScore.id, {
+          score: this.playerScore.score + 2
+        });
+      } else {
+        await this.room.collection('player_scores').update(this.playerScore.id, {
+          score: this.playerScore.score - 1
+        });
+      }
+    }
   }
 
   startOnlineMatch(peers) {
@@ -190,6 +240,7 @@ class TicTacToeGame {
     if (winner) {
       if (this.isOnlineGame) {
         const isWinner = this.room.party.client.id === winner;
+        this.updatePlayerScore(isWinner);
         this.turnIndicator.textContent = isWinner ? 
           "You Win! " : 
           "Better luck next time! ";
