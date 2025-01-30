@@ -1,0 +1,142 @@
+export class UIManager {
+  constructor(game) {
+    this.game = game;
+    this.mainMenu = document.getElementById('main-menu');
+    this.waitingScreen = document.getElementById('waiting-screen');
+    this.gameWrapper = document.getElementById('game-wrapper');
+    this.turnIndicator = document.querySelector('.turn-indicator');
+    this.gameBoard = document.querySelector('.game-board');
+    this.returnToMenuTimeout = null;
+  }
+
+  showMenu() {
+    this.gameWrapper.classList.add('hidden');
+    this.waitingScreen.classList.add('hidden');
+    this.mainMenu.classList.remove('hidden');
+    this.removeCountdown();
+  }
+
+  showWaitingScreen() {
+    this.mainMenu.classList.add('hidden');
+    this.waitingScreen.classList.remove('hidden');
+  }
+
+  showGame() {
+    this.waitingScreen.classList.add('hidden');
+    this.gameWrapper.classList.remove('hidden');
+  }
+
+  updateCell(index, player, username) {
+    const cell = this.gameBoard.children[index];
+    cell.innerHTML = '';
+    
+    if (username) {
+      const avatar = document.createElement('img');
+      avatar.src = `https://images.websim.ai/avatar/${username}`;
+      cell.appendChild(avatar);
+    } else {
+      cell.textContent = player;
+      cell.style.color = player === 'X' ? 'black' : 'red';
+    }
+  }
+
+  updateTurnIndicator(currentTurn) {
+    if (this.game.isOnlineGame) {
+      this.turnIndicator.textContent = currentTurn === this.game.onlineManager.room.party.client.id ? 
+        "Your Turn" : "Opponent's Turn";
+    } else {
+      this.turnIndicator.textContent = `${currentTurn}'s Turn`;
+    }
+    this.turnIndicator.dataset.player = currentTurn;
+  }
+
+  async updateScoreDisplay(room) {
+    if (!this.game.isOnlineGame) return;
+
+    const scoreDisplay = document.querySelector('.score-display');
+    scoreDisplay.classList.remove('hidden');
+
+    const opponentId = Object.keys(room.party.peers)
+      .find(id => id !== room.party.client.id);
+    
+    if (!opponentId) return;
+
+    const scores = await room.collection('player_scores')
+      .filter({ username: room.party.peers[opponentId].username })
+      .getList();
+    
+    const playerScores = await room.collection('player_scores')
+      .filter({ username: room.party.client.username })
+      .getList();
+    
+    const opponentScore = scores[0]?.score || 100;
+    const playerScore = playerScores[0]?.score || 100;
+    
+    scoreDisplay.innerHTML = `
+      <div class="player-score your-score">
+        <div class="username">${room.party.client.username}</div>
+        <div class="score">${playerScore}</div>
+        <div class="score-change"></div>
+      </div>
+      <div class="player-score opponent-score">
+        <div class="username">${room.party.peers[opponentId].username}</div>
+        <div class="score">${opponentScore}</div>
+        <div class="score-change"></div>
+      </div>
+    `;
+  }
+
+  showLocalGameResult(winner) {
+    if (winner) {
+      const loser = winner === 'X' ? 'O' : 'X';
+      this.turnIndicator.textContent = `${winner} Wins! ${loser} Loses!`;
+    } else {
+      this.turnIndicator.textContent = "It's a Draw!";
+    }
+    this.gameBoard.classList.add('game-ended');
+  }
+
+  showOnlineGameResult(isWinner) {
+    this.turnIndicator.textContent = isWinner ? 
+      "You Win!" : 
+      "Better luck next time!";
+    this.gameBoard.classList.add('game-ended');
+    this.startReturnToMenuCountdown();
+  }
+
+  startReturnToMenuCountdown() {
+    let countdown = 5;
+    const countdownElement = document.createElement('div');
+    countdownElement.classList.add('countdown');
+    this.gameWrapper.appendChild(countdownElement);
+
+    const updateCountdown = () => {
+      countdownElement.textContent = `Returning to menu in ${countdown}...`;
+      countdown--;
+      
+      if (countdown >= 0) {
+        setTimeout(updateCountdown, 1000);
+      } else {
+        this.game.returnToMenu();
+      }
+    };
+
+    updateCountdown();
+  }
+
+  removeCountdown() {
+    const countdownElement = document.querySelector('.countdown');
+    if (countdownElement) {
+      countdownElement.remove();
+    }
+  }
+
+  resetBoard() {
+    this.gameBoard.classList.remove('game-ended');
+    this.gameBoard.querySelectorAll('.cell').forEach(cell => {
+      cell.textContent = '';
+      cell.style.color = '';
+      cell.innerHTML = '';
+    });
+  }
+}
