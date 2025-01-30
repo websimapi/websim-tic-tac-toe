@@ -37,6 +37,7 @@ body {
   transform: translateX(-50%);
   font-size: 1.2rem;
   font-weight: bold;
+  white-space: nowrap;
 }
 
 .turn-indicator[data-player="X"] {
@@ -56,6 +57,11 @@ body {
   padding: 15px;
   border-radius: 15px;
   aspect-ratio: 1;
+}
+
+.game-board.game-ended .cell:hover {
+  background-color: white;
+  cursor: default;
 }
 
 .cell {
