@@ -1,25 +1,27 @@
-import { ScoreManager } from './score-manager.js';
 import { UIManager } from './ui-manager.js';
 import { OnlineManager } from './online-manager.js';
+import { ScoreManager } from './score-manager.js';
 
 export class TicTacToeGame {
   constructor() {
     this.ui = new UIManager(this);
     this.scoreManager = new ScoreManager();
-    this.onlineManager = null;
+    this.onlineManager = new OnlineManager(this);
     
     this.boardState = Array(9).fill('');
     this.gameEnded = false;
-    this.isOnlineGame = false;
     this.currentTurn = null;
 
     this.setupEventListeners();
+    this.initialize();
+  }
+
+  async initialize() {
+    await this.scoreManager.showMainMenuScore();
+    await this.onlineManager.initialize();
   }
 
   setupEventListeners() {
-    document.getElementById('local-game').addEventListener('click', () => this.startLocalGame());
-    document.getElementById('online-game').addEventListener('click', () => this.startOnlineGame());
-    
     this.ui.gameBoard.querySelectorAll('.cell').forEach(cell => {
       cell.addEventListener('click', () => {
         const index = parseInt(cell.dataset.index);
@@ -28,43 +30,22 @@ export class TicTacToeGame {
     });
   }
 
-  startLocalGame() {
-    this.isOnlineGame = false;
-    this.ui.showGame();
-    this.resetGame();
-    this.currentTurn = 'X';
-    this.ui.updateTurnIndicator(this.currentTurn);
-  }
-
-  async startOnlineGame() {
-    this.isOnlineGame = true;
-    this.ui.showWaitingScreen();
-    
-    this.onlineManager = new OnlineManager(this);
-    await this.onlineManager.initialize();
-  }
-
   isMyTurn() {
-    if (!this.isOnlineGame) return true;
     return this.currentTurn === this.onlineManager.room.party.client.id;
   }
 
   handleMove(index) {
     if (this.boardState[index] || this.gameEnded || !this.isMyTurn()) return;
     
-    if (this.isOnlineGame) {
-      this.makeMove(index, this.onlineManager.room.party.client.id);
-      this.onlineManager.sendMove(index);
-    } else {
-      this.makeMove(index, this.currentTurn);
-    }
+    this.makeMove(index, this.onlineManager.room.party.client.id);
+    this.onlineManager.sendMove(index);
   }
 
   makeMove(index, player) {
     if (this.boardState[index] || this.gameEnded) return;
 
     this.boardState[index] = player;
-    this.ui.updateCell(index, player, this.isOnlineGame ? this.onlineManager.room.party.peers[player].username : null);
+    this.ui.updateCell(index, player, this.onlineManager.room.party.peers[player].username);
 
     if (this.checkWin()) {
       this.gameEnded = true;
@@ -82,13 +63,8 @@ export class TicTacToeGame {
   }
 
   switchTurns(lastPlayer) {
-    if (this.isOnlineGame) {
-      const peerIds = Object.keys(this.onlineManager.room.party.peers).sort();
-      this.currentTurn = peerIds[0] === lastPlayer ? peerIds[1] : peerIds[0];
-    } else {
-      this.currentTurn = this.currentTurn === 'X' ? 'O' : 'X';
-    }
-    
+    const peerIds = Object.keys(this.onlineManager.room.party.peers).sort();
+    this.currentTurn = peerIds[0] === lastPlayer ? peerIds[1] : peerIds[0];
     this.ui.updateTurnIndicator(this.currentTurn);
   }
 
@@ -112,11 +88,7 @@ export class TicTacToeGame {
   }
 
   async showResult(winner) {
-    if (this.isOnlineGame) {
-      await this.onlineManager.handleGameEnd(winner);
-    } else {
-      this.ui.showLocalGameResult(winner);
-    }
+    await this.onlineManager.handleGameEnd(winner);
   }
 
   resetGame() {
@@ -128,11 +100,6 @@ export class TicTacToeGame {
   returnToMenu() {
     this.ui.showMenu();
     this.resetGame();
-    
-    if (this.isOnlineGame) {
-      this.onlineManager.cleanup();
-      this.onlineManager = null;
-      this.isOnlineGame = false;
-    }
+    this.onlineManager.initialize();
   }
 }
