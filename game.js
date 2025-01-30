@@ -100,7 +100,7 @@ class TicTacToeGame {
     if (this.boardState[index] || this.gameEnded) return;
     
     if (this.isOnlineGame) {
-      if (this.room.party.client.id !== this.currentTurn)! return;
+      if (this.room.party.client.id !== this.currentTurn) return;
       
       this.room.send({
         type: 'move',
