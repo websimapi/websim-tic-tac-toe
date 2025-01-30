@@ -41,6 +41,9 @@ class TicTacToeGame {
         case 'move':
           this.handleOpponentMove(data);
           break;
+        case 'game_start':
+          this.startOnlineMatchWithPlayers(this.room.party.peers);
+          break;
       }
     };
   }
@@ -60,17 +63,23 @@ class TicTacToeGame {
     this.waitingScreen.classList.remove('hidden');
     
     this.setupWebSocket();
-    
-    // Initialize or get player's score
     await this.initializePlayerScore();
     
-    const unsubscribe = this.room.party.subscribe((peers) => {
+    const checkAndStartGame = (peers) => {
       const connectedPlayers = Object.keys(peers).length;
       if (connectedPlayers === 2) {
-        unsubscribe();
-        this.startOnlineMatch(peers);
+        // First player to join sends the game_start event
+        const peerIds = Object.keys(peers).sort();
+        if (peerIds[0] === this.room.party.client.id) {
+          this.room.send({
+            type: 'game_start'
+          });
+        }
       }
-    });
+    };
+
+    // Subscribe to peer changes
+    this.room.party.subscribe(checkAndStartGame);
   }
 
   async initializePlayerScore() {
@@ -119,12 +128,14 @@ class TicTacToeGame {
     }
   }
 
-  startOnlineMatch(peers) {
+  startOnlineMatchWithPlayers(peers) {
     this.waitingScreen.classList.add('hidden');
     this.gameWrapper.classList.remove('hidden');
     
+    // Sort peer IDs to ensure consistent order for both players
     const peerIds = Object.keys(peers).sort();
     
+    // First player in sorted list goes first
     this.currentTurn = peerIds[0];
     
     this.resetGame();
@@ -147,7 +158,7 @@ class TicTacToeGame {
 
   isMyTurn() {
     if (!this.isOnlineGame) return true;
-    return this.room.party.client.id === this.currentTurn;
+    return this.currentTurn === this.room.party.client.id;
   }
 
   handleMove(index) {
@@ -172,6 +183,8 @@ class TicTacToeGame {
   }
 
   makeMove(index, player) {
+    if (this.boardState[index] || this.gameEnded) return;
+
     const cell = this.gameBoard.children[index];
     this.boardState[index] = player;
     
@@ -198,9 +211,10 @@ class TicTacToeGame {
       return;
     }
 
+    // Switch turns
     if (this.isOnlineGame) {
       const peerIds = Object.keys(this.room.party.peers).sort();
-      this.currentTurn = peerIds[peerIds[0] === this.currentTurn ? 1 : 0];
+      this.currentTurn = peerIds[0] === this.currentTurn ? peerIds[1] : peerIds[0];
     } else {
       this.currentTurn = this.currentTurn === 'X' ? 'O' : 'X';
     }
