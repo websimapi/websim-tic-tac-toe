@@ -9,8 +9,6 @@ class TicTacToeGame {
     this.gameEnded = false;
     this.isOnlineGame = false;
     this.currentTurn = null;
-    this.player1 = null;
-    this.player2 = null;
     this.room = null;
 
     this.setupEventListeners();
@@ -60,10 +58,8 @@ class TicTacToeGame {
     this.mainMenu.classList.add('hidden');
     this.waitingScreen.classList.remove('hidden');
     
-    // Initialize WebSocket connection when starting online game
     this.setupWebSocket();
     
-    // Wait for another player
     const unsubscribe = this.room.party.subscribe((peers) => {
       const connectedPlayers = Object.keys(peers).length;
       if (connectedPlayers === 2) {
@@ -77,11 +73,11 @@ class TicTacToeGame {
     this.waitingScreen.classList.add('hidden');
     this.gameWrapper.classList.remove('hidden');
     
-    const peerIds = Object.keys(peers);
-    [this.player1, this.player2] = peerIds.sort(); // Ensure consistent player order
+    const peerIds = Object.keys(peers).sort();
+    
+    this.currentTurn = peerIds[0];
     
     this.resetGame();
-    this.currentTurn = this.player1;
     this.updateTurnIndicator();
   }
 
@@ -99,17 +95,20 @@ class TicTacToeGame {
     }
   }
 
+  isMyTurn() {
+    if (!this.isOnlineGame) return true;
+    return this.room.party.client.id === this.currentTurn;
+  }
+
   handleMove(index) {
-    if (this.boardState[index] || this.gameEnded) return;
+    if (this.boardState[index] || this.gameEnded || !this.isMyTurn()) return;
     
     if (this.isOnlineGame) {
-      if (this.room.party.client.id !== this.currentTurn) return;
-      
-      this.makeMove(index, this.currentTurn);
+      this.makeMove(index, this.room.party.client.id);
       this.room.send({
         type: 'move',
         index,
-        player: this.currentTurn
+        player: this.room.party.client.id
       });
     } else {
       this.makeMove(index, this.currentTurn);
@@ -124,13 +123,10 @@ class TicTacToeGame {
 
   makeMove(index, player) {
     const cell = this.gameBoard.children[index];
-    
     this.boardState[index] = player;
     
-    // Clear existing content
     cell.innerHTML = '';
     
-    // Add player avatar
     if (this.isOnlineGame) {
       const avatar = document.createElement('img');
       avatar.src = `https://images.websim.ai/avatar/${this.room.party.peers[player].username}`;
@@ -152,17 +148,19 @@ class TicTacToeGame {
       return;
     }
 
-    this.currentTurn = this.isOnlineGame ? 
-      (this.currentTurn === this.player1 ? this.player2 : this.player1) :
-      (this.currentTurn === 'X' ? 'O' : 'X');
+    if (this.isOnlineGame) {
+      const peerIds = Object.keys(this.room.party.peers).sort();
+      this.currentTurn = peerIds[peerIds[0] === this.currentTurn ? 1 : 0];
+    } else {
+      this.currentTurn = this.currentTurn === 'X' ? 'O' : 'X';
+    }
     
     this.updateTurnIndicator();
   }
 
   updateTurnIndicator() {
     if (this.isOnlineGame) {
-      const isMyTurn = this.room.party.client.id === this.currentTurn;
-      this.turnIndicator.textContent = isMyTurn ? "Your Turn" : "Opponent's Turn";
+      this.turnIndicator.textContent = this.isMyTurn() ? "Your Turn" : "Opponent's Turn";
     } else {
       this.turnIndicator.textContent = `${this.currentTurn}'s Turn`;
     }
@@ -193,14 +191,14 @@ class TicTacToeGame {
       if (this.isOnlineGame) {
         const isWinner = this.room.party.client.id === winner;
         this.turnIndicator.textContent = isWinner ? 
-          "You Win! 🎉" : 
-          "Better luck next time! 🤞";
+          "You Win! " : 
+          "Better luck next time! ";
       } else {
         const loser = winner === 'X' ? 'O' : 'X';
-        this.turnIndicator.textContent = `${winner} Wins! 🎉  ${loser} 🤞`;
+        this.turnIndicator.textContent = `${winner} Wins!  ${loser} `;
       }
     } else {
-      this.turnIndicator.textContent = "It's a Draw! 🤝";
+      this.turnIndicator.textContent = "It's a Draw! ";
     }
     this.gameBoard.classList.add('game-ended');
   }
@@ -217,7 +215,6 @@ class TicTacToeGame {
   }
 }
 
-// Initialize the game when the DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   new TicTacToeGame();
 });
