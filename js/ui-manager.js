@@ -6,7 +6,6 @@ export class UIManager {
     this.gameWrapper = document.getElementById('game-wrapper');
     this.turnIndicator = document.querySelector('.turn-indicator');
     this.gameBoard = document.querySelector('.game-board');
-    this.returnToMenuTimeout = null;
   }
 
   showMenu() {
@@ -24,29 +23,18 @@ export class UIManager {
     const cell = this.gameBoard.children[index];
     cell.innerHTML = '';
     
-    if (username) {
-      const avatar = document.createElement('img');
-      avatar.src = `https://images.websim.ai/avatar/${username}`;
-      cell.appendChild(avatar);
-    } else {
-      cell.textContent = player;
-      cell.style.color = player === 'X' ? 'black' : 'red';
-    }
+    const avatar = document.createElement('img');
+    avatar.src = `https://images.websim.ai/avatar/${username}`;
+    cell.appendChild(avatar);
   }
 
   updateTurnIndicator(currentTurn) {
-    if (this.game.isOnlineGame) {
-      this.turnIndicator.textContent = currentTurn === this.game.onlineManager.room.party.client.id ? 
-        "Your Turn" : "Opponent's Turn";
-    } else {
-      this.turnIndicator.textContent = `${currentTurn}'s Turn`;
-    }
+    this.turnIndicator.textContent = currentTurn === this.game.onlineManager.room.party.client.id ? 
+      "Your Turn" : "Opponent's Turn";
     this.turnIndicator.dataset.player = currentTurn;
   }
 
   async updateScoreDisplay(room) {
-    if (!this.game.isOnlineGame) return;
-
     const scoreDisplay = document.querySelector('.score-display');
     scoreDisplay.classList.remove('hidden');
 
@@ -82,16 +70,6 @@ export class UIManager {
     } catch (error) {
       console.error('Error updating score display:', error);
     }
-  }
-
-  showLocalGameResult(winner) {
-    if (winner) {
-      const loser = winner === 'X' ? 'O' : 'X';
-      this.turnIndicator.textContent = `${winner} Wins! ${loser} Loses!`;
-    } else {
-      this.turnIndicator.textContent = "It's a Draw!";
-    }
-    this.gameBoard.classList.add('game-ended');
   }
 
   showOnlineGameResult(isWinner) {
@@ -132,8 +110,6 @@ export class UIManager {
   resetBoard() {
     this.gameBoard.classList.remove('game-ended');
     this.gameBoard.querySelectorAll('.cell').forEach(cell => {
-      cell.textContent = '';
-      cell.style.color = '';
       cell.innerHTML = '';
     });
   }
