@@ -11,10 +11,10 @@ document.addEventListener('DOMContentLoaded', () => {
     [0, 4, 8], [2, 4, 6] // diagonals
   ];
 
- !function updateTurnIndicator(message = `${currentPlayer}'s Turn`) {
+  function updateTurnIndicator(message = `${currentPlayer}'s Turn`) {
     turnIndicator.textContent = message;
     turnIndicator.dataset.player = currentPlayer;
-  }();
+  }
 
   function checkWin() {
     return winPatterns.some(pattern => {
@@ -62,8 +62,10 @@ document.addEventListener('DOMContentLoaded', () => {
     updateTurnIndicator();
   }
 
+  // Initialize the game
   updateTurnIndicator();
 
+  // Set up event listeners
   document.querySelectorAll('.cell').forEach(cell => {
     cell.addEventListener('click', () => {
       const index = parseInt(cell.dataset.index);
